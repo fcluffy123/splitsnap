@@ -6,6 +6,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { validateScannedReceipt, type ScannedReceipt } from "@/lib/scan";
 
 export const runtime = "nodejs"; // we need Buffer + fetch to the Gemini API
+// Vercel Hobby allows up to 300s per function; declare it so complex
+// receipts (which can need two Gemini passes, ~2 minutes) aren't cut off.
+export const maxDuration = 300;
 
 const MODEL = "gemini-flash-latest"; // the "gemini-flash" model family
 const FALLBACK_MODELS = ["gemini-flash-lite-latest", "gemini-3.5-flash"];

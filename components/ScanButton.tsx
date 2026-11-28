@@ -33,8 +33,9 @@ export default function ScanButton({ onScanned, getBillVersion }: Props) {
       form.append("image", blob, file.name.replace(/\.[^.]+$/, "") + ".jpg");
 
       const controller = new AbortController();
-      // Generous timeout: Gemini can take a while on a big photo.
-      const timer = setTimeout(() => controller.abort(), 120_000);
+      // Generous timeout: Gemini can take ~2 minutes on a complex receipt
+      // (it sometimes does a second, more insistent read internally).
+      const timer = setTimeout(() => controller.abort(), 180_000);
       let res;
       try {
         res = await fetch("/api/scan", { method: "POST", body: form, signal: controller.signal });
