@@ -39,6 +39,7 @@ export function validateScannedReceipt(data: unknown): ScannedReceipt | null {
   let discount = 0; // standalone discount lines only — per-item promos are
   // already baked into each item's net total, so adding them here again
   // would double-count.
+  let foldedDiscounts = 0; // sum of per-item discounts Gemini folded into item prices
 
   for (const raw of d.items) {
     if (typeof raw !== "object" || raw === null) return null;
@@ -70,15 +71,27 @@ export function validateScannedReceipt(data: unknown): ScannedReceipt | null {
       : lineTotal - itemDiscount;
 
     if (net <= 0) {
+      // A negative amount is a real discount line (e.g. "Open Discount
+      // -74,001"): count it, even when the name looks like a promo.
+      if (net < 0) {
+        discount += Math.abs(net);
+        continue;
+      }
       if (PROMO_NAME.test(name)) continue; // leaked promo line — drop it
-      if (net < 0) discount += Math.abs(net); // real refund-looking line
       continue;
     }
     // Unit price for the app = net total / qty (2 decimals for USD/EUR-safe).
     items.push({ name, price: Math.round((net / qty) * 100) / 100, qty });
+    foldedDiscounts += itemDiscount; // promos Gemini already folded in here
   }
 
   const num = (v: unknown) => (isNum(v) && v >= 0 ? v : 0);
+  // No standalone discount lines on the receipt, but Gemini reported a
+  // totalDiscount: the remainder after the per-item promos already folded
+  // into item prices is whole-bill discount. Never below 0.
+  if (discount === 0 && isNum(d.totalDiscount) && d.totalDiscount > 0) {
+    discount = Math.max(0, d.totalDiscount - foldedDiscounts);
+  }
   return {
     items,
     subtotal: num(d.subtotal),

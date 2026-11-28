@@ -71,6 +71,65 @@ test("missing numbers become 0, missing currency becomes VND", () => {
   assert.equal(r.currency, "VND");
 });
 
+test("whole-bill discount line with negative netTotal counts even with promo-like name", () => {
+  // Real receipt: Phở 200,000đ plus a standalone "Open Discount -74,001".
+  // "Discount" matches PROMO_NAME, but a negative netTotal is a real
+  // discount line, so it must feed `discount` (not be dropped).
+  const r = validateScannedReceipt({
+    items: [
+      { name: "Phở bò", qty: 2, lineTotal: 200000, discount: 0, netTotal: 200000 },
+      { name: "Open Discount", qty: 1, lineTotal: 0, discount: 0, netTotal: -74001 },
+    ],
+    subtotal: 200000,
+    totalDiscount: 74001,
+    tax: 0,
+    service: 0,
+    total: 125999,
+    currency: "VND",
+  });
+  assert.ok(r);
+  assert.equal(r.items.length, 1); // discount line never becomes an item
+  assert.equal(r.items[0].price, 100000);
+  assert.equal(r.discount, 74001);
+});
+
+test("no negative lines: totalDiscount minus folded per-item promos becomes discount", () => {
+  // Items carry their promos folded in (folded sum 14,000); Gemini's
+  // totalDiscount is 20,000, so 6,000 is whole-bill discount.
+  const r = validateScannedReceipt({
+    items: [
+      { name: "Cơm", qty: 1, lineTotal: 50000, discount: 5000, netTotal: 45000 },
+      { name: "Trà", qty: 2, lineTotal: 30000, discount: 9000, netTotal: 21000 },
+    ],
+    subtotal: 0,
+    totalDiscount: 20000,
+    tax: 0,
+    service: 0,
+    total: 66000,
+    currency: "VND",
+  });
+  assert.ok(r);
+  assert.equal(r.discount, 6000);
+});
+
+test("fallback never goes below 0 when totalDiscount is smaller than folded promos", () => {
+  const r = validateScannedReceipt({
+    items: [
+      { name: "Mua 1 tang 1 Tiet kiem", qty: 1, lineTotal: 0, discount: 0, netTotal: 0 },
+      { name: "Phở bò", qty: 1, lineTotal: 85000, discount: 5000, netTotal: 80000 },
+    ],
+    subtotal: 0,
+    totalDiscount: 3000,
+    tax: 0,
+    service: 0,
+    total: 80000,
+    currency: "VND",
+  });
+  assert.ok(r);
+  assert.equal(r.items.length, 1); // net-0 promo line dropped
+  assert.equal(r.discount, 0);
+});
+
 test("convenience-store receipt with per-item promos (Vinamilk store, total 101,000đ)", () => {
   // Real receipt: every item has a "Mua 1 tang 1" promo line under it with a
   // negative amount; Gemini-style JSON with the new per-item fields.
