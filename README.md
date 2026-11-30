@@ -13,14 +13,16 @@ Mobile-first web app to split a restaurant bill fairly: snap a receipt, tap who 
 
 ```bash
 npm install
-cp .env.local.example .env.local   # then paste your GEMINI_API_KEY (get one at https://aistudio.google.com/apikey)
+cp .env.example .env.local         # then paste your GEMINI_API_KEY (get one at https://aistudio.google.com/apikey)
 npm run dev                          # http://localhost:3000
 ```
 
 ## Test & build
 
 ```bash
-npm test        # unit tests for the money math (lib/split.ts) and scan validation (lib/scan.ts)
+npm test        # unit tests: money math (lib/split.ts), scan validation (lib/scan.ts),
+                # Gemini retry/error rules (lib/scanErrors.ts), translations (lib/i18n.ts)
+npx tsc --noEmit  # type check
 npm run build   # production build
 ```
 
@@ -42,13 +44,20 @@ components/             PeopleStep, ItemsStep, ExtrasStep, ResultsStep, ScanButt
 lib/split.ts            all money math + currency formatting
 lib/scan.ts             scan-result validation (shared client/server)
 lib/compressImage.ts    browser-side image compression to < 1 MB
+lib/scanErrors.ts       Gemini retry decision + friendly scan error messages
+lib/rateLimit.ts        10 scans/IP/hour (Upstash Redis, in-memory fallback)
+lib/i18n.ts             all UI strings, English + Vietnamese
+scripts/generate-icons.mjs  regenerates app/icon.png + app/apple-icon.png
 ```
 
 ## Deploy to Vercel
 
 1. Push this repo to GitHub
 2. Import it at https://vercel.com/new
-3. Add environment variable `GEMINI_API_KEY` in the Vercel project settings
+3. Add environment variables in the Vercel project settings:
+   - `GEMINI_API_KEY` — required
+   - `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` — shared rate limit (create a free Upstash Redis database; without them each server instance keeps its own in-memory limit)
+   - `NEXT_PUBLIC_SITE_URL` — your production URL, for link previews
 4. Deploy — done
 
 ⚠️ Never commit `.env.local` (it's gitignored).

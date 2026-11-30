@@ -2,6 +2,8 @@
 
 // Step indicator: numbered dots joined by a progress bar. Tapping a dot
 // jumps to that step. The current step is announced via aria-current.
+import { useT } from "./I18n";
+
 type Props = {
   steps: readonly { label: string; icon: string }[];
   current: number;
@@ -9,9 +11,10 @@ type Props = {
 };
 
 export default function Stepper({ steps, current, onSelect }: Props) {
+  const t = useT();
   const progress = (current / (steps.length - 1)) * 100;
   return (
-    <nav aria-label="Progress" className="relative mb-6">
+    <nav aria-label={t.progressLabel} className="relative mb-6">
       {/* Track + fill, sitting behind the dots */}
       <div className="absolute left-[12.5%] right-[12.5%] top-[22px] h-1 rounded-full bg-stone-200">
         <div
@@ -46,7 +49,7 @@ export default function Stepper({ steps, current, onSelect }: Props) {
                     state === "current" ? "text-brand-700" : "text-stone-500"
                   }`}
                 >
-                  <span className="sr-only">Step {i + 1}: </span>
+                  <span className="sr-only">{t.stepPrefix(i + 1)}</span>
                   {s.label}
                 </span>
               </button>

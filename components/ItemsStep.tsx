@@ -3,9 +3,11 @@
 // Step 2: scan a receipt or add items manually (name, price, quantity), then
 // tap people chips under each item to assign it. An item shared by several
 // people is split evenly between them.
+import { useRef } from "react";
 import type { Item, Person } from "@/lib/split";
 import type { ScannedReceipt } from "@/lib/scan";
 import EmptyState from "./EmptyState";
+import { useT } from "./I18n";
 import ScanButton from "./ScanButton";
 import { card, input, primaryBtn, textOn } from "./ui";
 
@@ -20,6 +22,13 @@ type Props = {
 };
 
 export default function ItemsStep({ people, items, onChange, onScanned, getBillVersion, scanCheck }: Props) {
+  const t = useT();
+  const nameRef = useRef<HTMLInputElement>(null);
+  // Manual entry fallback when a scan fails: bring the item form into view.
+  const focusManualEntry = () => {
+    nameRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    nameRef.current?.focus({ preventScroll: true });
+  };
   // The scanned receipt is handed up to the page (which owns the state and
   // guards against scans finishing after a "New bill" reset).
 
@@ -55,7 +64,7 @@ export default function ItemsStep({ people, items, onChange, onScanned, getBillV
 
   return (
     <div className="space-y-4">
-      <ScanButton onScanned={onScanned} getBillVersion={getBillVersion} />
+      <ScanButton onScanned={onScanned} getBillVersion={getBillVersion} onManualEntry={focusManualEntry} />
 
       {/* Sanity check: does the scanned bill total match the sum of scanned items? */}
       {scanCheck && (
@@ -68,8 +77,11 @@ export default function ItemsStep({ people, items, onChange, onScanned, getBillV
           }`}
         >
           {scanMatches
-            ? `✓ Scanned total matches the computed total (${scanCheck.computedTotal.toLocaleString("de-DE")})`
-            : `⚠ Scanned total ${scanCheck.scannedTotal.toLocaleString("de-DE")} ≠ computed total ${scanCheck.computedTotal.toLocaleString("de-DE")} — check tax, service or items`}
+            ? t.scanMatches(scanCheck.computedTotal.toLocaleString("de-DE"))
+            : t.scanMismatch(
+                scanCheck.scannedTotal.toLocaleString("de-DE"),
+                scanCheck.computedTotal.toLocaleString("de-DE")
+              )}
         </p>
       )}
 
@@ -90,21 +102,21 @@ export default function ItemsStep({ people, items, onChange, onScanned, getBillV
         }}
         className={`${card} space-y-2`}
       >
-        <p className="text-sm font-semibold text-stone-500">…or add an item by hand</p>
+        <p className="text-sm font-semibold text-stone-500">{t.addByHandHeading}</p>
         <label className="block">
-          <span className="sr-only">Item name</span>
-          <input name="name" placeholder="Item (e.g. Phở bò)" required autoComplete="off" className={input} />
+          <span className="sr-only">{t.itemNameLabel}</span>
+          <input ref={nameRef} name="name" placeholder={t.itemNamePlaceholder} required autoComplete="off" className={input} />
         </label>
         <div className="grid grid-cols-[1fr_5rem_auto] gap-2">
           <label>
-            <span className="sr-only">Unit price</span>
-            <input name="price" type="number" inputMode="decimal" min="0" step="any" placeholder="Price" required className={input} />
+            <span className="sr-only">{t.unitPriceLabel}</span>
+            <input name="price" type="number" inputMode="decimal" min="0" step="any" placeholder={t.pricePlaceholder} required className={input} />
           </label>
           <label>
-            <span className="sr-only">Quantity</span>
+            <span className="sr-only">{t.quantityLabel}</span>
             <input name="qty" type="number" inputMode="numeric" min="1" step="1" defaultValue="1" required className={`${input} text-center`} />
           </label>
-          <button type="submit" aria-label="Add item" className={`${primaryBtn} text-2xl`}>
+          <button type="submit" aria-label={t.addItem} className={`${primaryBtn} text-2xl`}>
             +
           </button>
         </div>
@@ -112,13 +124,13 @@ export default function ItemsStep({ people, items, onChange, onScanned, getBillV
 
       {unassigned > 0 && (
         <p role="status" className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
-          👆 {unassigned} item{unassigned > 1 ? "s need" : " needs"} someone — tap a name under {unassigned > 1 ? "each" : "it"}.
+          {t.itemsNeedSomeone(unassigned)}
         </p>
       )}
 
       {items.length === 0 ? (
-        <EmptyState icon="🍜" title="No items yet">
-          Scan the receipt or type the first item above.
+        <EmptyState icon="🍜" title={t.noItemsTitle}>
+          {t.noItemsBody}
         </EmptyState>
       ) : (
         <ul className="space-y-3">
@@ -142,7 +154,7 @@ export default function ItemsStep({ people, items, onChange, onScanned, getBillV
                 <button
                   type="button"
                   onClick={() => removeItem(item.id)}
-                  aria-label={`Remove ${item.name}`}
+                  aria-label={t.remove(item.name)}
                   className="-mr-2 -mt-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-stone-400 transition hover:bg-stone-100 hover:text-stone-700"
                 >
                   ✕
@@ -150,7 +162,7 @@ export default function ItemsStep({ people, items, onChange, onScanned, getBillV
               </div>
 
               {/* Who had it? Each chip is a toggle. */}
-              <div role="group" aria-label={`Who had ${item.name}`} className="mt-3 flex flex-wrap gap-2">
+              <div role="group" aria-label={t.whoHad(item.name)} className="mt-3 flex flex-wrap gap-2">
                 {people.map((p) => {
                   const active = item.assignedTo.includes(p.id);
                   return (
@@ -171,7 +183,7 @@ export default function ItemsStep({ people, items, onChange, onScanned, getBillV
                 })}
               </div>
               {item.assignedTo.length === 0 && (
-                <p className="mt-2 text-sm font-medium text-red-600">Not assigned to anyone yet</p>
+                <p className="mt-2 text-sm font-medium text-red-600">{t.notAssigned}</p>
               )}
             </li>
           ))}

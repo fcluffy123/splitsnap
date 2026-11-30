@@ -3,6 +3,7 @@
 // Step 1: add the people splitting the bill (minimum 2).
 import type { Person } from "@/lib/split";
 import EmptyState from "./EmptyState";
+import { useT } from "./I18n";
 import { initial, input, primaryBtn, textOn } from "./ui";
 
 // Fixed palette so chips always look distinct.
@@ -17,6 +18,7 @@ type Props = {
 };
 
 export default function PeopleStep({ people, onChange }: Props) {
+  const t = useT();
   const addPerson = (name: string) => {
     const trimmed = name.trim();
     if (!trimmed) return;
@@ -41,26 +43,26 @@ export default function PeopleStep({ people, onChange }: Props) {
         }}
         className="flex gap-2"
       >
-        <label htmlFor="person-name" className="sr-only">Person's name</label>
+        <label htmlFor="person-name" className="sr-only">{t.personNameLabel}</label>
         <input
           id="person-name"
           name="name"
-          placeholder="Name (e.g. Lan)"
+          placeholder={t.personNamePlaceholder}
           autoComplete="off"
           enterKeyHint="done"
           className={`${input} flex-1`}
         />
         <button type="submit" className={`${primaryBtn} text-lg`}>
-          Add
+          {t.add}
         </button>
       </form>
 
       {people.length === 0 ? (
-        <EmptyState icon="👋" title="Nobody here yet">
-          Add everyone at the table — you can remove names any time.
+        <EmptyState icon="👋" title={t.noPeopleTitle}>
+          {t.noPeopleBody}
         </EmptyState>
       ) : (
-        <ul className="flex flex-wrap gap-2" aria-label="People">
+        <ul className="flex flex-wrap gap-2" aria-label={t.peopleListLabel}>
           {people.map((p) => (
             <li
               key={p.id}
@@ -77,7 +79,7 @@ export default function PeopleStep({ people, onChange }: Props) {
               <button
                 type="button"
                 onClick={() => removePerson(p.id)}
-                aria-label={`Remove ${p.name}`}
+                aria-label={t.remove(p.name)}
                 className="flex h-11 w-11 items-center justify-center rounded-full text-stone-400 transition hover:bg-stone-100 hover:text-stone-700"
               >
                 ✕

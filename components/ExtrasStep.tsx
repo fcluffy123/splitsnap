@@ -3,6 +3,7 @@
 // Step 3: tax %, service charge % and tip (% or fixed amount).
 // These are split in proportion to each person's subtotal (see lib/split.ts).
 import type { Currency, Extras } from "@/lib/split";
+import { useT } from "./I18n";
 import { card, input } from "./ui";
 
 type Props = {
@@ -12,6 +13,7 @@ type Props = {
 };
 
 export default function ExtrasStep({ extras, currency, onChange }: Props) {
+  const t = useT();
   const fixedSuffix = currency === "VND" ? "đ" : currency === "USD" ? "$" : "€";
   const set = (patch: Partial<Extras>) => onChange({ ...extras, ...patch });
 
@@ -50,7 +52,7 @@ export default function ExtrasStep({ extras, currency, onChange }: Props) {
       <div className={`${card} space-y-4`}>
         <div className="grid grid-cols-2 gap-3">
           <label className="block">
-            <span className="mb-1 block text-sm font-semibold text-stone-600">Discount</span>
+            <span className="mb-1 block text-sm font-semibold text-stone-600">{t.discount}</span>
             <div className="relative">
               <input
                 type="number"
@@ -62,7 +64,7 @@ export default function ExtrasStep({ extras, currency, onChange }: Props) {
                 className={`${input} pr-14`}
               />
               <select
-                aria-label="Discount unit"
+                aria-label={t.discountUnit}
                 value={extras.discountType}
                 onChange={(e) => set({ discountType: e.target.value === "percent" ? "percent" : "fixed" })}
                 className="absolute inset-y-1 right-1 rounded-lg bg-transparent pr-1 text-sm text-stone-400 appearance-none"
@@ -80,27 +82,27 @@ export default function ExtrasStep({ extras, currency, onChange }: Props) {
                 onChange={(e) => set({ pricesIncludeTax: e.target.checked, taxPercent: e.target.checked ? 0 : extras.taxPercent })}
                 className="h-5 w-5 accent-stone-800"
               />
-              <span className="text-sm font-semibold text-stone-600">Prices include tax</span>
+              <span className="text-sm font-semibold text-stone-600">{t.pricesIncludeTax}</span>
             </label>
             {extras.pricesIncludeTax && (
-              <p className="mt-1 text-xs text-stone-400">Tax is set to 0 — the printed total already has it baked in.</p>
+              <p className="mt-1 text-xs text-stone-400">{t.taxIncludedNote}</p>
             )}
           </div>
         </div>
-        {field("Tax", extras.taxPercent, (n) => set({ taxPercent: extras.pricesIncludeTax ? 0 : n }), "%")}
-        {field("Service charge", extras.servicePercent, (n) => set({ servicePercent: n }), "%")}
+        {field(t.tax, extras.taxPercent, (n) => set({ taxPercent: extras.pricesIncludeTax ? 0 : n }), "%")}
+        {field(t.serviceCharge, extras.servicePercent, (n) => set({ servicePercent: n }), "%")}
         <p className="text-sm text-stone-500">
-          The discount comes off the items total first; tax and service are then calculated on the discounted amount.
+          {t.discountNote}
         </p>
       </div>
 
       <div className={`${card} space-y-3`}>
         <div className="grid grid-cols-2 gap-3">
-          {field("Tip", extras.tipPercent, (n) => set({ tipPercent: n, tipFixed: 0 }), "%")}
-          {field("…or fixed tip", extras.tipFixed, (n) => set({ tipFixed: n, tipPercent: 0 }), fixedSuffix)}
+          {field(t.tip, extras.tipPercent, (n) => set({ tipPercent: n, tipFixed: 0 }), "%")}
+          {field(t.fixedTip, extras.tipFixed, (n) => set({ tipFixed: n, tipPercent: 0 }), fixedSuffix)}
         </div>
         <p className="text-sm text-stone-500">
-          Fill in either the % or the fixed amount — the other one is ignored.
+          {t.tipNote}
         </p>
       </div>
     </div>

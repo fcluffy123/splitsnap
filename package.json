@@ -6,9 +6,11 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "test": "node --test lib/split.test.ts lib/scan.test.ts"
+    "test": "node --test lib/split.test.ts lib/scan.test.ts lib/scanErrors.test.ts lib/i18n.test.ts"
   },
   "dependencies": {
+    "@upstash/ratelimit": "^2.2.4",
+    "@upstash/redis": "^1.41.1",
     "next": "^15.5.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0"

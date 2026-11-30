@@ -9,6 +9,7 @@ import Header from "@/components/Header";
 import Stepper from "@/components/Stepper";
 import SummaryActions from "@/components/SummaryActions";
 import { primaryBtn, secondaryBtn } from "@/components/ui";
+import { I18nProvider } from "@/components/I18n";
 import PeopleStep from "@/components/PeopleStep";
 import ItemsStep from "@/components/ItemsStep";
 import ExtrasStep from "@/components/ExtrasStep";
@@ -23,14 +24,11 @@ import {
   type Extras,
 } from "@/lib/split";
 import type { ScannedReceipt } from "@/lib/scan";
+import { DICTS, LANG_STORAGE_KEY, detectLang, isLang, localizeSummary, type Lang } from "@/lib/i18n";
 
-// Label/icon for the stepper, plus the heading and hint shown above each step.
-const STEPS = [
-  { label: "People", icon: "👥", title: "Who's eating?", hint: "Add at least 2 people." },
-  { label: "Items", icon: "📷", title: "What did you order?", hint: "Scan or add items, then tap who had each one." },
-  { label: "Extras", icon: "➕", title: "Tax, service & tip", hint: "Split in proportion to what each person ordered — not evenly." },
-  { label: "Results", icon: "✨", title: "Who owes what", hint: "Copy the summary and paste it in your group chat." },
-] as const;
+// Stepper icons; each step's label, heading and hint come from lib/i18n.ts.
+const STEP_ICONS = ["👥", "📷", "➕", "✨"] as const;
+const STEP_COUNT = STEP_ICONS.length;
 const STORAGE_KEY = "splitsnap-bill-v1";
 
 const DEFAULT_EXTRAS: Extras = {
@@ -54,6 +52,7 @@ export default function Home() {
   const [extras, setExtras] = useState<Extras>(DEFAULT_EXTRAS);
   const [currency, setCurrency] = useState<Currency>("VND");
   const [scanCheck, setScanCheck] = useState<ScanCheck>(null);
+  const [lang, setLang] = useState<Lang>("en");
   const [hydrated, setHydrated] = useState(false); // false until localStorage is read
   const [copied, setCopied] = useState(false);
   const [canShare, setCanShare] = useState(false); // Web Share API available?
@@ -85,9 +84,39 @@ export default function Home() {
     } catch {
       // Corrupt saved data — start fresh.
     }
+    // Language: saved choice, else Vietnamese for vi* browsers, else English.
+    try {
+      const savedLang = localStorage.getItem(LANG_STORAGE_KEY);
+      setLang(isLang(savedLang) ? savedLang : detectLang(navigator.languages?.length ? navigator.languages : [navigator.language]));
+    } catch {
+      setLang(detectLang([navigator.language]));
+    }
     setCanShare(typeof navigator.share === "function");
     setHydrated(true);
   }, []);
+
+  // Keep <html lang> and the tab title in sync with the chosen language.
+  // Next renders the English metadata <title> (and may re-insert it after
+  // hydration), so the translated title is re-applied whenever it changes.
+  useEffect(() => {
+    if (!hydrated) return;
+    document.documentElement.lang = lang;
+    const title = DICTS[lang].metaTitle;
+    const apply = () => {
+      if (document.title !== title) document.title = title;
+    };
+    apply();
+    const observer = new MutationObserver(apply);
+    observer.observe(document.head, { childList: true, subtree: true, characterData: true });
+    return () => observer.disconnect();
+  }, [lang, hydrated]);
+
+  const changeLang = (l: Lang) => {
+    setLang(l);
+    try {
+      localStorage.setItem(LANG_STORAGE_KEY, l);
+    } catch {}
+  };
 
   // On step change: scroll to the top and move focus to the new step's
   // heading, so keyboard and screen-reader users land in the right place.
@@ -99,7 +128,7 @@ export default function Home() {
 
   const goTo = (i: number) => {
     stepChangedRef.current = true;
-    setStep(Math.max(0, Math.min(STEPS.length - 1, i)));
+    setStep(Math.max(0, Math.min(STEP_COUNT - 1, i)));
   };
 
   // Save on every change (after the initial load).
@@ -116,8 +145,17 @@ export default function Home() {
     (step === 1 && items.length >= 1) ||
     step >= 2;
 
-  const summaryText = () =>
-    buildSummaryText(splitBill(people, items, extras, smallestUnit(currency)), currency);
+  const t = DICTS[lang];
+
+  const summaryText = () => {
+    const result = splitBill(people, items, extras, smallestUnit(currency));
+    return localizeSummary(
+      buildSummaryText(result, currency),
+      result.people.length,
+      result.unassignedItemIds.length,
+      t
+    );
+  };
 
   const copySummary = async () => {
     const text = summaryText();
@@ -127,7 +165,7 @@ export default function Home() {
       setTimeout(() => setCopied(false), 2000);
     } catch {
       // Clipboard blocked (e.g. non-HTTPS) — fall back to a selectable textarea prompt
-      window.prompt("Copy your summary:", text);
+      window.prompt(t.copyPrompt, text);
     }
   };
 
@@ -216,92 +254,97 @@ export default function Home() {
 
   if (!hydrated) return null; // avoid flashing empty state before localStorage loads
 
-  const current = STEPS[step];
-  const isLast = step === STEPS.length - 1;
+  const steps = t.steps.map((s, i) => ({ ...s, icon: STEP_ICONS[i] }));
+  const current = steps[step];
+  const isLast = step === STEP_COUNT - 1;
   // Why "Next" is disabled, shown just above the bottom bar.
   const blockedHint =
     step === 0 && people.length < 2
-      ? `Add ${2 - people.length} more ${people.length === 1 ? "person" : "people"} to continue`
+      ? t.addMorePeople(2 - people.length)
       : step === 1 && items.length === 0
-        ? "Add at least 1 item to continue"
+        ? t.addOneItem
         : null;
-  const barHint = isLast && copied ? "Copied! Paste it in Zalo or Messenger 💬" : blockedHint;
+  const barHint = isLast && copied ? t.copiedHint : blockedHint;
 
   return (
-    <main className="mx-auto max-w-md px-4 pt-5 pb-44">
-      <Header currency={currency} onCurrency={setCurrency} />
-      <Stepper steps={STEPS} current={step} onSelect={goTo} />
+    <I18nProvider lang={lang}>
+      <main className="mx-auto max-w-md px-4 pt-5 pb-44">
+        <Header currency={currency} onCurrency={setCurrency} lang={lang} onLang={changeLang} />
+        <Stepper steps={steps} current={step} onSelect={goTo} />
 
-      {/* key={step} remounts this block so every step fades/slides in */}
-      <section key={step} className="motion-safe:animate-step-in" aria-labelledby="step-title">
-        <div className="mb-4">
-          <h2 id="step-title" ref={headingRef} tabIndex={-1} className="text-2xl font-extrabold tracking-tight outline-none">
-            {current.title}
-          </h2>
-          <p className="text-stone-500">{current.hint}</p>
-        </div>
-
-        {step === 0 && <PeopleStep people={people} onChange={updatePeople} />}
-        {step === 1 && (
-          <ItemsStep
-            people={people}
-            items={items}
-            onChange={setItems}
-            onScanned={handleScanned}
-            getBillVersion={() => billVersionRef.current}
-            scanCheck={scanCheck}
-            onScanCheck={setScanCheck}
-          />
-        )}
-        {step === 2 && <ExtrasStep extras={extras} currency={currency} onChange={setExtras} />}
-        {step === 3 && (
-          <>
-            <ResultsStep people={people} items={items} extras={extras} currency={currency} onGoTo={goTo} />
-            <SummaryActions canShare={canShare && people.length > 0 && items.length > 0} onShare={shareSummary} onNewBill={newBill} />
-          </>
-        )}
-      </section>
-
-      {/* Bottom bar — big tap targets, padded for the iPhone home indicator */}
-      <nav
-        aria-label="Steps"
-        className="fixed inset-x-0 bottom-0 border-t border-stone-200/80 bg-white/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-md"
-      >
-        <div className="mx-auto max-w-md px-4 pt-2 pb-3">
-          <p aria-live="polite" className="min-h-5 pb-2 text-center text-sm font-medium text-stone-500">
-            {barHint}
-          </p>
-          <div className="flex gap-3">
-            <button
-              type="button"
-              onClick={() => goTo(step - 1)}
-              disabled={step === 0}
-              className={`${secondaryBtn} min-h-14 flex-1 text-lg`}
-            >
-              ← Back
-            </button>
-            {isLast ? (
-              <button
-                type="button"
-                onClick={copySummary}
-                disabled={people.length === 0 || items.length === 0}
-                className={`${primaryBtn} min-h-14 flex-[2] text-lg ${copied ? "motion-safe:animate-pop bg-emerald-600 active:bg-emerald-700" : ""}`}
-              >
-                {copied ? "✓ Copied!" : "📋 Copy summary"}
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={() => goTo(step + 1)}
-                disabled={!canNext}
-                className={`${primaryBtn} min-h-14 flex-[2] text-lg`}
-              >
-                Next: {STEPS[step + 1].label} →
-              </button>
-            )}
+        {/* key={step} remounts this block so every step fades/slides in */}
+        <section key={step} className="motion-safe:animate-step-in" aria-labelledby="step-title">
+          <div className="mb-4">
+            <h2 id="step-title" ref={headingRef} tabIndex={-1} className="text-2xl font-extrabold tracking-tight outline-none">
+              {current.title}
+            </h2>
+            <p className="text-stone-500">{current.hint}</p>
           </div>
-        </div>
-      </nav>
-    </main>
+
+          {step === 0 && <PeopleStep people={people} onChange={updatePeople} />}
+          {step === 1 && (
+            <ItemsStep
+              people={people}
+              items={items}
+              onChange={setItems}
+              onScanned={handleScanned}
+              getBillVersion={() => billVersionRef.current}
+              scanCheck={scanCheck}
+              onScanCheck={setScanCheck}
+            />
+          )}
+          {step === 2 && <ExtrasStep extras={extras} currency={currency} onChange={setExtras} />}
+          {step === 3 && (
+            <>
+              <ResultsStep people={people} items={items} extras={extras} currency={currency} onGoTo={goTo} />
+              <SummaryActions canShare={canShare && people.length > 0 && items.length > 0} onShare={shareSummary} onNewBill={newBill} />
+            </>
+          )}
+        </section>
+
+        {/* Bottom bar — big tap targets, padded for the iPhone home indicator */}
+        <nav
+          aria-label={t.stepsNavLabel}
+          className="fixed inset-x-0 bottom-0 border-t border-stone-200/80 bg-white/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-md"
+        >
+          <div className="mx-auto max-w-md px-4 pt-2 pb-3">
+            <p aria-live="polite" className="min-h-5 pb-2 text-center text-sm font-medium text-stone-500">
+              {barHint}
+            </p>
+            <div className="flex gap-3">
+              {/* No Back on the first step — there's nowhere to go back to. */}
+              {step > 0 && (
+                <button
+                  type="button"
+                  onClick={() => goTo(step - 1)}
+                  className={`${secondaryBtn} min-h-14 flex-1 whitespace-nowrap text-lg`}
+                >
+                  {t.back}
+                </button>
+              )}
+              {isLast ? (
+                <button
+                  type="button"
+                  onClick={copySummary}
+                  disabled={people.length === 0 || items.length === 0}
+                  className={`${primaryBtn} min-h-14 flex-[2] text-lg ${copied ? "motion-safe:animate-pop bg-emerald-600 active:bg-emerald-700" : ""}`}
+                >
+                  {copied ? t.copied : t.copySummary}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => goTo(step + 1)}
+                  disabled={!canNext}
+                  className={`${primaryBtn} min-h-14 flex-[2] whitespace-nowrap text-lg`}
+                >
+                  {t.next(steps[step + 1].label)}
+                </button>
+              )}
+            </div>
+          </div>
+        </nav>
+      </main>
+    </I18nProvider>
   );
 }
