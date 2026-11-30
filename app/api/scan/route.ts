@@ -11,7 +11,12 @@ export const runtime = "nodejs"; // we need Buffer + fetch to the Gemini API
 export const maxDuration = 300;
 
 const MODEL = "gemini-flash-latest"; // the "gemini-flash" model family
-const FALLBACK_MODELS = ["gemini-flash-lite-latest", "gemini-3.5-flash"];
+const FALLBACK_MODELS = [
+  "gemini-3.5-flash",
+  "gemini-flash-lite-latest",
+  "gemini-3.5-flash-lite",
+  "gemini-3.1-flash-lite",
+];
 const MAX_UPLOAD_BYTES = 5 * 1024 * 1024; // client compresses to <1MB; this is a safety cap
 
 // Simple in-memory rate limit: at most 10 scans per IP per hour. State lives
@@ -109,15 +114,25 @@ export async function POST(req: NextRequest) {
   const mimeType = file.type || "image/jpeg";
 
   // One Gemini call: tries the flash model first, then fallbacks on
-  // 503/429 (overload/rate limit). thinkingBudget 0 skips the model's
-  // internal reasoning so scans come back faster.
+  // 503/429 (overload/rate limit) and 404/400 (model retired or a config
+  // the model doesn't accept). thinkingBudget 0 skips the model's internal
+  // reasoning so scans are faster, but some models (e.g. the flash-lite
+  // family) reject it with 400 INVALID_ARGUMENT — then we retry that model
+  // once without thinkingConfig.
   const callGemini = async (
     promptText: string
   ): Promise<{ text: string } | { error: NextResponse }> => {
     const modelsToTry = [MODEL, ...FALLBACK_MODELS];
     let lastStatus = 0;
     let lastDetail = "";
-    for (const model of modelsToTry) {
+    const attempts = modelsToTry.flatMap((model) => [
+      { model, skipThinking: true },
+      { model, skipThinking: false },
+    ]);
+    for (let i = 0; i < attempts.length; i++) {
+      const { model, skipThinking } = attempts[i];
+      // The retry without thinkingConfig is only useful after a 400.
+      if (!skipThinking && lastStatus !== 400) continue;
       let geminiRes: Response;
       try {
         geminiRes = await fetch(
@@ -141,7 +156,7 @@ export async function POST(req: NextRequest) {
               generationConfig: {
                 response_mime_type: "application/json", // ask Gemini for raw JSON
                 temperature: 0, // deterministic reading
-                thinkingConfig: { thinkingBudget: 0 }, // no extra reasoning — faster scans
+                ...(skipThinking ? { thinkingConfig: { thinkingBudget: 0 } } : {}),
               },
             }),
           }
@@ -156,7 +171,9 @@ export async function POST(req: NextRequest) {
       }
       if (geminiRes.ok) {
         const payload = await geminiRes.json();
-        const text: unknown = payload?.candidates?.[0]?.content?.parts?.[0]?.text;
+        const parts: Array<{ text?: unknown; thought?: unknown }> =
+          payload?.candidates?.[0]?.content?.parts ?? [];
+        const text = parts.find((p) => typeof p?.text === "string" && !p.thought)?.text;
         if (typeof text === "string") return { text };
         // Shape problem — no point trying other models, they read the same image.
         return {
@@ -168,14 +185,28 @@ export async function POST(req: NextRequest) {
       }
       lastStatus = geminiRes.status;
       lastDetail = await geminiRes.text().catch(() => "");
-      console.error(`Gemini ${model} error`, lastStatus, lastDetail.slice(0, 300));
-      if (lastStatus !== 503 && lastStatus !== 429) break; // real errors (bad key etc.) — don't retry
+      console.error(
+        `Gemini ${model}${skipThinking ? "" : " (no thinkingConfig)"} error`,
+        lastStatus,
+        lastDetail.slice(0, 300)
+      );
+      // Auth problems won't be fixed by another model — stop there.
+      if (lastStatus === 401 || lastStatus === 403) break;
     }
 
-    const hint =
-      lastStatus === 400 || lastStatus === 403
-        ? "Check that the API key in .env.local is correct and has the Gemini API enabled."
-        : "Gemini is busy or the quota is exhausted. Try again in a moment.";
+    let geminiMessage = "";
+    try {
+      geminiMessage = JSON.parse(lastDetail)?.error?.message ?? "";
+    } catch {}
+    const keyProblem =
+      lastStatus === 401 ||
+      lastStatus === 403 ||
+      /api key/i.test(geminiMessage);
+    const hint = keyProblem
+      ? "Check that the GEMINI_API_KEY is correct and has the Gemini API enabled."
+      : lastStatus === 503 || lastStatus === 429
+        ? "Gemini is busy or the quota is exhausted. Try again in a moment."
+        : geminiMessage || "Gemini rejected the request.";
     return {
       error: NextResponse.json(
         { ok: false, error: `Gemini API error (${lastStatus}). ${hint}` },
