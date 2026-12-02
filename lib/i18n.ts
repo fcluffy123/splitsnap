@@ -25,10 +25,10 @@ const en = {
   stepsNavLabel: "Steps",
   addMorePeople: (n: number) => `Add ${n} more ${n === 1 ? "person" : "people"} to continue`,
   addOneItem: "Add at least 1 item to continue",
-  copiedHint: "Copied! Paste it in Zalo or Messenger 💬",
+  copiedHint: "Copied! Paste it in Zalo or Messenger",
   back: "← Back",
-  copySummary: "📋 Copy summary",
-  copied: "✓ Copied!",
+  copySummary: "Copy summary",
+  copied: "Copied!",
   next: (label: string) => `Next: ${label} →`,
   copyPrompt: "Copy your summary:",
 
@@ -42,9 +42,9 @@ const en = {
   remove: (name: string) => `Remove ${name}`,
 
   // Items
-  scanMatches: (total: string) => `✓ Scanned total matches the computed total (${total})`,
+  scanMatches: (total: string) => `Scanned total matches the computed total (${total})`,
   scanMismatch: (scanned: string, computed: string) =>
-    `⚠ Scanned total ${scanned} ≠ computed total ${computed} — check tax, service or items`,
+    `Scanned total ${scanned} ≠ computed total ${computed} — check tax, service or items`,
   addByHandHeading: "…or add an item by hand",
   itemNameLabel: "Item name",
   itemNamePlaceholder: "Item (e.g. Phở bò)",
@@ -53,7 +53,7 @@ const en = {
   quantityLabel: "Quantity",
   addItem: "Add item",
   itemsNeedSomeone: (n: number) =>
-    `👆 ${n} item${n > 1 ? "s need" : " needs"} someone — tap a name under ${n > 1 ? "each" : "it"}.`,
+    `${n} item${n > 1 ? "s need" : " needs"} someone — tap a name under ${n > 1 ? "each" : "it"}.`,
   noItemsTitle: "No items yet",
   noItemsBody: "Scan the receipt or type the first item above.",
   whoHad: (name: string) => `Who had ${name}`,
@@ -63,9 +63,9 @@ const en = {
   reading: "Reading receipt…",
   scanReceipt: "Scan a receipt",
   uploadFromDevice: "Upload from device",
-  scanFailedTitle: "😕 The scan didn't work",
+  scanFailedTitle: "The scan didn't work",
   tryAnotherPhoto: "Try another photo",
-  addByHand: "✍️ Add items by hand",
+  addByHand: "Add items by hand",
   scanErrors: {
     unreadable: "Couldn't read that receipt. Try a clearer, flatter photo.",
     busy: "The scanner is busy right now. Try again in a minute, or add items by hand.",
@@ -94,7 +94,7 @@ const en = {
   addPeople: "Add people",
   addItems: "Add items",
   unassignedWarning: (n: number) =>
-    `⚠️ ${n} item${n > 1 ? "s are" : " is"} not assigned to anyone and won't be counted in anyone's share.`,
+    `${n} item${n > 1 ? "s are" : " is"} not assigned to anyone and won't be counted in anyone's share.`,
   fixIt: "Fix it",
   billTotal: "Bill total",
   splitBetween: (n: number) => `Split between ${n} people`,
@@ -107,12 +107,12 @@ const en = {
   subtotal: "Subtotal",
 
   // Summary actions
-  shareSummary: "📤 Share summary…",
+  shareSummary: "Share summary…",
   newBillConfirmLabel: "Start a new bill?",
   newBillConfirm: "Start a new bill? The current one will be cleared.",
   yesClear: "Yes, clear it",
   cancel: "Cancel",
-  newBill: "🗑 New bill",
+  newBill: "New bill",
 
   // Copied/shared summary text
   summaryTotal: "Total",
@@ -139,10 +139,10 @@ const vi: Dict = {
   stepsNavLabel: "Các bước",
   addMorePeople: (n) => `Thêm ${n} người nữa để tiếp tục`,
   addOneItem: "Thêm ít nhất 1 món để tiếp tục",
-  copiedHint: "Đã sao chép! Dán vào Zalo hoặc Messenger 💬",
+  copiedHint: "Đã sao chép! Dán vào Zalo hoặc Messenger",
   back: "← Quay lại",
-  copySummary: "📋 Sao chép tóm tắt",
-  copied: "✓ Đã sao chép!",
+  copySummary: "Sao chép tóm tắt",
+  copied: "Đã sao chép!",
   next: (label) => `Tiếp: ${label} →`,
   copyPrompt: "Sao chép bản tóm tắt:",
 
@@ -154,9 +154,9 @@ const vi: Dict = {
   peopleListLabel: "Mọi người",
   remove: (name) => `Xóa ${name}`,
 
-  scanMatches: (total) => `✓ Tổng trên hóa đơn khớp với tổng đã tính (${total})`,
+  scanMatches: (total) => `Tổng trên hóa đơn khớp với tổng đã tính (${total})`,
   scanMismatch: (scanned, computed) =>
-    `⚠ Tổng trên hóa đơn ${scanned} ≠ tổng đã tính ${computed} — kiểm tra thuế, phí dịch vụ hoặc các món`,
+    `Tổng trên hóa đơn ${scanned} ≠ tổng đã tính ${computed} — kiểm tra thuế, phí dịch vụ hoặc các món`,
   addByHandHeading: "…hoặc tự nhập món",
   itemNameLabel: "Tên món",
   itemNamePlaceholder: "Món (vd: Phở bò)",
@@ -164,7 +164,7 @@ const vi: Dict = {
   pricePlaceholder: "Giá",
   quantityLabel: "Số lượng",
   addItem: "Thêm món",
-  itemsNeedSomeone: (n) => `👆 ${n} món chưa có người ăn — chạm vào một tên bên dưới món đó.`,
+  itemsNeedSomeone: (n) => `${n} món chưa có người ăn — chạm vào một tên bên dưới món đó.`,
   noItemsTitle: "Chưa có món nào",
   noItemsBody: "Quét hóa đơn hoặc nhập món đầu tiên ở trên.",
   whoHad: (name) => `Ai đã ăn ${name}`,
@@ -173,9 +173,9 @@ const vi: Dict = {
   reading: "Đang đọc hóa đơn…",
   scanReceipt: "Quét hóa đơn",
   uploadFromDevice: "Tải ảnh từ máy",
-  scanFailedTitle: "😕 Quét không thành công",
+  scanFailedTitle: "Quét không thành công",
   tryAnotherPhoto: "Thử ảnh khác",
-  addByHand: "✍️ Tự nhập món",
+  addByHand: "Tự nhập món",
   scanErrors: {
     unreadable: "Không đọc được hóa đơn. Hãy thử ảnh rõ hơn và đặt phẳng hơn.",
     busy: "Máy quét đang bận. Hãy thử lại sau một phút, hoặc tự nhập món.",
@@ -201,7 +201,7 @@ const vi: Dict = {
   scanToSeeResults: "Quét hóa đơn hoặc thêm món để xem ai trả bao nhiêu.",
   addPeople: "Thêm người",
   addItems: "Thêm món",
-  unassignedWarning: (n) => `⚠️ ${n} món chưa gán cho ai và sẽ không được tính vào phần của người nào.`,
+  unassignedWarning: (n) => `${n} món chưa gán cho ai và sẽ không được tính vào phần của người nào.`,
   fixIt: "Sửa ngay",
   billTotal: "Tổng hóa đơn",
   splitBetween: (n) => `Chia cho ${n} người`,
@@ -213,12 +213,12 @@ const vi: Dict = {
   sharedBy: (n) => `chia ÷${n}`,
   subtotal: "Tạm tính",
 
-  shareSummary: "📤 Chia sẻ tóm tắt…",
+  shareSummary: "Chia sẻ tóm tắt…",
   newBillConfirmLabel: "Tạo hóa đơn mới?",
   newBillConfirm: "Tạo hóa đơn mới? Hóa đơn hiện tại sẽ bị xóa.",
   yesClear: "Có, xóa đi",
   cancel: "Hủy",
-  newBill: "🗑 Hóa đơn mới",
+  newBill: "Hóa đơn mới",
 
   summaryTotal: "Tổng",
   summaryUnassigned: (n) => `⚠️ ${n} món chưa gán cho ai — hãy gán trong SplitSnap trước.`,

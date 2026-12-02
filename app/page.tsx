@@ -9,6 +9,7 @@ import Header from "@/components/Header";
 import Stepper from "@/components/Stepper";
 import SummaryActions from "@/components/SummaryActions";
 import { primaryBtn, secondaryBtn } from "@/components/ui";
+import { CheckIcon, CopyIcon } from "@/components/icons";
 import { I18nProvider } from "@/components/I18n";
 import PeopleStep from "@/components/PeopleStep";
 import ItemsStep from "@/components/ItemsStep";
@@ -26,9 +27,9 @@ import {
 import type { ScannedReceipt } from "@/lib/scan";
 import { DICTS, LANG_STORAGE_KEY, detectLang, isLang, localizeSummary, type Lang } from "@/lib/i18n";
 
-// Stepper icons; each step's label, heading and hint come from lib/i18n.ts.
-const STEP_ICONS = ["👥", "📷", "➕", "✨"] as const;
-const STEP_COUNT = STEP_ICONS.length;
+// Each step's label, heading and hint come from lib/i18n.ts; the stepper
+// shows plain numbers.
+const STEP_COUNT = 4;
 const STORAGE_KEY = "splitsnap-bill-v1";
 
 const DEFAULT_EXTRAS: Extras = {
@@ -254,7 +255,7 @@ export default function Home() {
 
   if (!hydrated) return null; // avoid flashing empty state before localStorage loads
 
-  const steps = t.steps.map((s, i) => ({ ...s, icon: STEP_ICONS[i] }));
+  const steps = t.steps;
   const current = steps[step];
   const isLast = step === STEP_COUNT - 1;
   // Why "Next" is disabled, shown just above the bottom bar.
@@ -275,7 +276,7 @@ export default function Home() {
         {/* key={step} remounts this block so every step fades/slides in */}
         <section key={step} className="motion-safe:animate-step-in" aria-labelledby="step-title">
           <div className="mb-4">
-            <h2 id="step-title" ref={headingRef} tabIndex={-1} className="text-2xl font-extrabold tracking-tight outline-none">
+            <h2 id="step-title" ref={headingRef} tabIndex={-1} className="rounded-lg text-2xl font-extrabold tracking-tight">
               {current.title}
             </h2>
             <p className="text-stone-500">{current.hint}</p>
@@ -329,7 +330,10 @@ export default function Home() {
                   disabled={people.length === 0 || items.length === 0}
                   className={`${primaryBtn} min-h-14 flex-[2] text-lg ${copied ? "motion-safe:animate-pop bg-emerald-600 active:bg-emerald-700" : ""}`}
                 >
-                  {copied ? t.copied : t.copySummary}
+                  <span className="inline-flex items-center justify-center gap-2">
+                    {copied ? <CheckIcon className="h-5 w-5" /> : <CopyIcon className="h-5 w-5" />}
+                    {copied ? t.copied : t.copySummary}
+                  </span>
                 </button>
               ) : (
                 <button

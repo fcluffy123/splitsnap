@@ -16,7 +16,7 @@ export default function OpengraphImage() {
           flexDirection: "column",
           alignItems: "center",
           justifyContent: "center",
-          background: "linear-gradient(135deg, #6366f1 0%, #4f46e5 50%, #312e81 100%)",
+          background: "#4338ca",
           color: "white",
           fontFamily: "sans-serif",
         }}

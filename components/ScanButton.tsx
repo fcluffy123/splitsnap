@@ -9,6 +9,7 @@ import { compressImageToBlob } from "@/lib/compressImage";
 import type { ScannedReceipt } from "@/lib/scan";
 import type { ScanErrorCode } from "@/lib/scanErrors";
 import { useT } from "./I18n";
+import { CameraIcon, ImageIcon } from "./icons";
 
 type ScanError = ScanErrorCode | "timeout" | "upload";
 
@@ -102,7 +103,7 @@ export default function ScanButton({ onScanned, getBillVersion, onManualEntry }:
         disabled={busy}
         aria-busy={busy}
         onClick={() => pick(cameraRef)}
-        className="group relative flex min-h-16 w-full items-center justify-center gap-3 overflow-hidden rounded-3xl bg-gradient-to-br from-brand-500 to-brand-700 px-5 text-lg font-bold text-white shadow-lift transition duration-200 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98] disabled:cursor-wait"
+        className="flex min-h-16 w-full items-center justify-center gap-3 rounded-3xl bg-brand-600 px-5 text-lg font-bold text-white shadow-lift transition-colors duration-150 hover:bg-brand-700 active:scale-[0.98] disabled:cursor-wait disabled:opacity-80"
       >
         {busy ? (
           <>
@@ -111,15 +112,9 @@ export default function ScanButton({ onScanned, getBillVersion, onManualEntry }:
           </>
         ) : (
           <>
-            <span aria-hidden className="text-2xl transition-transform duration-300 group-hover:rotate-[-8deg] group-hover:scale-110">
-              📷
-            </span>
+            <CameraIcon className="h-6 w-6" />
             {t.scanReceipt}
           </>
-        )}
-        {/* Soft shine sweeping across while busy */}
-        {busy && (
-          <span aria-hidden className="absolute inset-0 bg-gradient-to-r from-transparent via-white/15 to-transparent motion-safe:animate-pulse" />
         )}
       </button>
 
@@ -129,9 +124,9 @@ export default function ScanButton({ onScanned, getBillVersion, onManualEntry }:
         disabled={busy}
         aria-busy={busy}
         onClick={() => pick(libraryRef)}
-        className="mt-3 flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl bg-white px-4 font-semibold text-brand-700 ring-1 ring-brand-200 transition duration-200 hover:bg-brand-50 active:scale-[0.98] disabled:cursor-wait disabled:opacity-60"
+        className="mt-3 flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl bg-white px-4 font-semibold text-brand-700 ring-1 ring-brand-200 transition-colors duration-150 hover:bg-brand-50 active:scale-[0.98] disabled:cursor-wait disabled:opacity-60"
       >
-        <span aria-hidden className="text-lg">🖼️</span>
+        <ImageIcon className="h-5 w-5" />
         {t.uploadFromDevice}
       </button>
 

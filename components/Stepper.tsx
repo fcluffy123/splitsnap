@@ -5,7 +5,7 @@
 import { useT } from "./I18n";
 
 type Props = {
-  steps: readonly { label: string; icon: string }[];
+  steps: readonly { label: string }[];
   current: number;
   onSelect: (i: number) => void;
 };
@@ -34,15 +34,15 @@ export default function Stepper({ steps, current, onSelect }: Props) {
                 className="group flex min-h-11 flex-col items-center gap-1 rounded-2xl px-1"
               >
                 <span
-                  className={`flex h-11 w-11 items-center justify-center rounded-full text-lg transition duration-300 ${
+                  className={`flex h-11 w-11 items-center justify-center rounded-full text-base font-bold transition-colors duration-300 ${
                     state === "current"
-                      ? "scale-110 bg-brand-600 text-white shadow-lift"
+                      ? "bg-brand-600 text-white shadow-lift"
                       : state === "done"
                         ? "bg-brand-100 text-brand-700"
                         : "border border-stone-200 bg-white text-stone-400"
                   }`}
                 >
-                  <span aria-hidden>{state === "done" ? "✓" : s.icon}</span>
+                  <span aria-hidden>{state === "done" ? "✓" : i + 1}</span>
                 </span>
                 <span
                   className={`text-xs font-semibold ${

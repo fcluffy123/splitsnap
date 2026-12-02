@@ -129,7 +129,7 @@ export default function ItemsStep({ people, items, onChange, onScanned, getBillV
       )}
 
       {items.length === 0 ? (
-        <EmptyState icon="🍜" title={t.noItemsTitle}>
+        <EmptyState title={t.noItemsTitle}>
           {t.noItemsBody}
         </EmptyState>
       ) : (

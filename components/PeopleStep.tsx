@@ -58,7 +58,7 @@ export default function PeopleStep({ people, onChange }: Props) {
       </form>
 
       {people.length === 0 ? (
-        <EmptyState icon="👋" title={t.noPeopleTitle}>
+        <EmptyState title={t.noPeopleTitle}>
           {t.noPeopleBody}
         </EmptyState>
       ) : (

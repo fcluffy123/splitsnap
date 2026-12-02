@@ -33,10 +33,7 @@ export default function ResultsStep({ people, items, extras, currency, onGoTo }:
   if (people.length === 0 || items.length === 0) {
     const noPeople = people.length === 0;
     return (
-      <EmptyState
-        icon={noPeople ? "👥" : "🧾"}
-        title={noPeople ? t.addPeopleFirst : t.nothingToSplit}
-      >
+      <EmptyState title={noPeople ? t.addPeopleFirst : t.nothingToSplit}>
         <p>{noPeople ? t.tellUsWho : t.scanToSeeResults}</p>
         <button type="button" onClick={() => onGoTo(noPeople ? 0 : 1)} className={`${secondaryBtn} mt-3 bg-white`}>
           {noPeople ? t.addPeople : t.addItems}
@@ -72,7 +69,7 @@ export default function ResultsStep({ people, items, extras, currency, onGoTo }:
       {/* Grand total */}
       <section
         aria-label={t.billTotal}
-        className="motion-safe:animate-row-in rounded-3xl bg-gradient-to-br from-brand-600 to-brand-900 p-5 text-white shadow-lift"
+        className="motion-safe:animate-row-in rounded-3xl bg-brand-700 p-5 text-white shadow-lift"
       >
         <p className="text-sm font-medium text-brand-100">{t.billTotal}</p>
         <p className="mt-1 text-4xl font-extrabold tracking-tight">
